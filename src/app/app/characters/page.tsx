@@ -1,44 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { SceneArt } from "@/components/SceneArt";
-import { store } from "@/lib/store";
-import type { UserCharacter } from "@/types/story";
+import { useCharacters } from "@/lib/use-store";
 
 export default function CharactersPage() {
-  const [characters, setCharacters] = useState<UserCharacter[]>([]);
-
-  useEffect(() => {
-    const existing = store.getCharacters();
-    if (existing.length) {
-      setCharacters(existing);
-      return;
-    }
-    const seed: UserCharacter = {
-      id: "char-zidan",
-      userId: "user-demo",
-      name: "Zidan",
-      age: 7,
-      gender: "male",
-      species: "human",
-      role: "main",
-      personality: ["penasaran", "pemberani", "lucu"],
-      appearance: {
-        hair: "rambut hitam pendek",
-        skin: "sawo matang",
-        eyes: "cokelat",
-        shirt: "kaos kuning",
-        pants: "celana pendek biru",
-      },
-      hobbies: ["layang-layang"],
-      storyCount: 4,
-      createdAt: new Date().toISOString(),
-    };
-    store.saveCharacter(seed);
-    setCharacters([seed]);
-  }, []);
+  const characters = useCharacters();
 
   return (
     <AppShell>

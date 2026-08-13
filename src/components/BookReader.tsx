@@ -3,32 +3,40 @@
 import { useEffect, useState } from "react";
 import { SceneArt } from "@/components/SceneArt";
 import { store } from "@/lib/store";
+import { useReadingPage } from "@/lib/use-store";
 import { cn } from "@/lib/utils";
 import type { Story } from "@/types/story";
 
 export function BookReader({ story }: { story: Story }) {
-  const [page, setPage] = useState(0);
+  const savedPage = useReadingPage(story.id);
+  const [override, setOverride] = useState<number | null>(null);
+  const page = override ?? savedPage;
   const [bilingual, setBilingual] = useState(story.language === "bilingual");
   const [bedtime, setBedtime] = useState(false);
   const total = story.scenes.length + (story.moralPage ? 2 : 1);
 
-  useEffect(() => {
-    const saved = store.getProgress(story.id);
-    if (saved) setPage(saved.sceneNumber);
-  }, [story.id]);
-
-  useEffect(() => {
-    store.setProgress(story.id, page);
-  }, [page, story.id]);
+  const setPage = (next: number | ((value: number) => number)) => {
+    const value = typeof next === "function" ? next(page) : next;
+    setOverride(value);
+    store.setProgress(story.id, value);
+  };
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "ArrowRight") setPage((value) => Math.min(total - 1, value + 1));
-      if (event.key === "ArrowLeft") setPage((value) => Math.max(0, value - 1));
+      if (event.key === "ArrowRight") {
+        const value = Math.min(total - 1, page + 1);
+        setOverride(value);
+        store.setProgress(story.id, value);
+      }
+      if (event.key === "ArrowLeft") {
+        const value = Math.max(0, page - 1);
+        setOverride(value);
+        store.setProgress(story.id, value);
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [total]);
+  }, [page, total, story.id]);
 
   const go = (next: number) => setPage(Math.min(total - 1, Math.max(0, next)));
 

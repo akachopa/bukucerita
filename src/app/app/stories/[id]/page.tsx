@@ -2,21 +2,16 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { BookReader } from "@/components/BookReader";
 import { SceneArt } from "@/components/SceneArt";
-import { store } from "@/lib/store";
-import type { Story } from "@/types/story";
+import { useMyStory } from "@/lib/use-store";
 
 export default function MyStoryPage() {
   const params = useParams<{ id: string }>();
-  const [story, setStory] = useState<Story | null>(null);
+  const story = useMyStory(params.id);
   const [read, setRead] = useState(false);
-
-  useEffect(() => {
-    setStory(store.getMyStories().find((item) => item.id === params.id) ?? null);
-  }, [params.id]);
 
   if (!story) {
     return (

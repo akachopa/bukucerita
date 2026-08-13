@@ -1,23 +1,20 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { SceneArt } from "@/components/SceneArt";
 import { store } from "@/lib/store";
+import { useMyStory } from "@/lib/use-store";
 import type { Story } from "@/types/story";
 
 export default function EditStoryPage() {
   const params = useParams<{ id: string }>();
-  const [story, setStory] = useState<Story | null>(null);
+  const stored = useMyStory(params.id);
   const [index, setIndex] = useState(0);
   const [saved, setSaved] = useState("Tersimpan");
 
-  useEffect(() => {
-    setStory(store.getMyStories().find((item) => item.id === params.id) ?? null);
-  }, [params.id]);
-
-  if (!story) {
+  if (!stored) {
     return (
       <AppShell>
         <p>Cerita tidak ditemukan.</p>
@@ -25,10 +22,10 @@ export default function EditStoryPage() {
     );
   }
 
+  const story = stored;
   const scene = story.scenes[index];
 
   function persist(next: Story) {
-    setStory(next);
     store.saveStory(next);
     setSaved("Tersimpan");
   }
@@ -94,7 +91,7 @@ export default function EditStoryPage() {
             onClick={() => {
               const scenes = story.scenes.map((item, sceneIndex) =>
                 sceneIndex === index
-                  ? { ...item, text: item.text.split(". ").slice(0, 2).join(". ") + "." }
+                  ? { ...item, text: `${item.text.split(". ").slice(0, 2).join(". ")}.` }
                   : item,
               );
               persist({ ...story, scenes });
@@ -125,7 +122,12 @@ export default function EditStoryPage() {
             onClick={() => {
               const scenes = [...story.scenes];
               if (index < scenes.length - 1) {
-                [scenes[index], scenes[index + 1]] = [scenes[index + 1], scenes[index]];
+                const current = scenes[index];
+                const next = scenes[index + 1];
+                if (current && next) {
+                  scenes[index] = next;
+                  scenes[index + 1] = current;
+                }
                 persist({
                   ...story,
                   scenes: scenes.map((item, sceneIndex) => ({

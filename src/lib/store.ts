@@ -7,6 +7,7 @@ const KEYS = {
   progress: "bukucerita.progress",
   favorites: "bukucerita.favorites",
   credits: "bukucerita.credits",
+  wizard: "bukucerita.wizard",
 };
 
 export type AppUser = {
@@ -25,19 +26,52 @@ export type ReadingProgress = {
   updatedAt: string;
 };
 
+const memory = new Map<string, unknown>();
+
 function read<T>(key: string, fallback: T): T {
+  if (memory.has(key)) return memory.get(key) as T;
   if (typeof window === "undefined") return fallback;
   try {
     const raw = window.localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
+    const value = raw ? (JSON.parse(raw) as T) : fallback;
+    memory.set(key, value);
+    return value;
   } catch {
+    memory.set(key, fallback);
     return fallback;
   }
 }
 
 function write<T>(key: string, value: T) {
+  memory.set(key, value);
   if (typeof window === "undefined") return;
   window.localStorage.setItem(key, JSON.stringify(value));
+  window.dispatchEvent(new Event("bukucerita:change"));
+}
+
+function seedCharacters(): UserCharacter[] {
+  return [
+    {
+      id: "char-zidan",
+      userId: "user-demo",
+      name: "Zidan",
+      age: 7,
+      gender: "male",
+      species: "human",
+      role: "main",
+      personality: ["penasaran", "pemberani", "lucu"],
+      appearance: {
+        hair: "rambut hitam pendek",
+        skin: "sawo matang",
+        eyes: "cokelat",
+        shirt: "kaos kuning",
+        pants: "celana pendek biru",
+      },
+      hobbies: ["layang-layang"],
+      storyCount: 4,
+      createdAt: "2026-03-01T00:00:00.000Z",
+    },
+  ];
 }
 
 export const store = {
@@ -45,15 +79,24 @@ export const store = {
     return read<AppUser | null>(KEYS.user, null);
   },
   setUser(user: AppUser | null) {
-    if (!user) window.localStorage.removeItem(KEYS.user);
-    else write(KEYS.user, user);
+    if (!user) {
+      memory.delete(KEYS.user);
+      if (typeof window !== "undefined") {
+        window.localStorage.removeItem(KEYS.user);
+        window.dispatchEvent(new Event("bukucerita:change"));
+      }
+      return;
+    }
+    write(KEYS.user, user);
   },
   getMyStories(): Story[] {
     return read<Story[]>(KEYS.stories, []);
   },
   saveStory(story: Story) {
-    const stories = store.getMyStories().filter((item) => item.id !== story.id);
-    write(KEYS.stories, [story, ...stories]);
+    write(
+      KEYS.stories,
+      [story, ...store.getMyStories().filter((item) => item.id !== story.id)],
+    );
   },
   deleteStory(id: string) {
     write(
@@ -62,13 +105,20 @@ export const store = {
     );
   },
   getCharacters(): UserCharacter[] {
-    return read<UserCharacter[]>(KEYS.characters, []);
+    const existing = read<UserCharacter[]>(KEYS.characters, []);
+    if (existing.length) return existing;
+    const seeded = seedCharacters();
+    memory.set(KEYS.characters, seeded);
+    if (typeof window !== "undefined" && !window.localStorage.getItem(KEYS.characters)) {
+      window.localStorage.setItem(KEYS.characters, JSON.stringify(seeded));
+    }
+    return seeded;
   },
   saveCharacter(character: UserCharacter) {
-    const characters = store
-      .getCharacters()
-      .filter((item) => item.id !== character.id);
-    write(KEYS.characters, [character, ...characters]);
+    write(KEYS.characters, [
+      character,
+      ...store.getCharacters().filter((item) => item.id !== character.id),
+    ]);
   },
   getProgress(storyId: string) {
     return read<ReadingProgress[]>(KEYS.progress, []).find(
@@ -76,12 +126,11 @@ export const store = {
     );
   },
   setProgress(storyId: string, sceneNumber: number) {
-    const items = read<ReadingProgress[]>(KEYS.progress, []).filter(
-      (item) => item.storyId !== storyId,
-    );
     write(KEYS.progress, [
       { storyId, sceneNumber, updatedAt: new Date().toISOString() },
-      ...items,
+      ...read<ReadingProgress[]>(KEYS.progress, []).filter(
+        (item) => item.storyId !== storyId,
+      ),
     ]);
   },
   getFavorites(): string[] {
@@ -104,9 +153,19 @@ export const store = {
     return next;
   },
   lastWizard(): WizardInput | null {
-    return read<WizardInput | null>("bukucerita.wizard", null);
+    return read<WizardInput | null>(KEYS.wizard, null);
   },
   saveWizard(input: WizardInput) {
-    write("bukucerita.wizard", input);
+    write(KEYS.wizard, input);
   },
 };
+
+export function subscribeStore(onChange: () => void) {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("storage", onChange);
+  window.addEventListener("bukucerita:change", onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener("bukucerita:change", onChange);
+  };
+}

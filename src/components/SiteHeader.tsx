@@ -1,16 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { Logo } from "@/components/Logo";
-import { store, type AppUser } from "@/lib/store";
+import { useUser } from "@/lib/use-store";
 
 export function SiteHeader() {
-  const [user, setUser] = useState<AppUser | null>(null);
-
-  useEffect(() => {
-    setUser(store.getUser());
-  }, []);
+  const user = useUser();
 
   return (
     <header className="sticky top-0 z-30 border-b border-line/80 bg-paper/85 backdrop-blur-xl">

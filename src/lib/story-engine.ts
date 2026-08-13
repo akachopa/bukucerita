@@ -90,7 +90,7 @@ type PlotFn = (input: WizardInput, pages: number) => {
   description: string;
   lesson: string;
   outline: string[];
-  scenes: Omit<Scene, "illustrationPrompt">[];
+  scenes: Scene[];
   moral: string;
   genre: string;
   theme: string;

@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
 import { Logo } from "@/components/Logo";
-import { store } from "@/lib/store";
+import { useCredits, useUser } from "@/lib/use-store";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -17,13 +16,8 @@ const NAV = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const [credits, setCredits] = useState(12);
-  const [name, setName] = useState("Pembaca");
-
-  useEffect(() => {
-    setCredits(store.getCredits());
-    setName(store.getUser()?.name ?? "Pembaca");
-  }, [pathname]);
+  const credits = useCredits();
+  const name = useUser()?.name ?? "Pembaca";
 
   return (
     <div className="min-h-screen bg-paper pb-24 md:pb-0">

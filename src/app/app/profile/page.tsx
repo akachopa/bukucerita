@@ -1,19 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
-import { store, type AppUser } from "@/lib/store";
+import { store } from "@/lib/store";
+import { useCredits, useUser } from "@/lib/use-store";
 
 export default function ProfilePage() {
   const router = useRouter();
-  const [user, setUser] = useState<AppUser | null>(null);
-  const [credits, setCredits] = useState(12);
-
-  useEffect(() => {
-    setUser(store.getUser());
-    setCredits(store.getCredits());
-  }, []);
+  const user = useUser();
+  const credits = useCredits();
 
   return (
     <AppShell>

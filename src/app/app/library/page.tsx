@@ -1,22 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { StoryCard } from "@/components/StoryCard";
 import { SAMPLE_STORIES } from "@/data/stories";
-import { store } from "@/lib/store";
-import type { Story } from "@/types/story";
+import { useFavorites, useMyStories } from "@/lib/use-store";
 
 export default function LibraryPage() {
   const [tab, setTab] = useState<"mine" | "fav" | "public">("mine");
-  const [mine, setMine] = useState<Story[]>([]);
-  const [fav, setFav] = useState<string[]>([]);
-
-  useEffect(() => {
-    setMine(store.getMyStories());
-    setFav(store.getFavorites());
-  }, []);
-
+  const mine = useMyStories();
+  const fav = useFavorites();
   const favorites = SAMPLE_STORIES.filter((story) => fav.includes(story.id));
 
   return (

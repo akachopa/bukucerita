@@ -1,21 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { StoryCard } from "@/components/StoryCard";
 import { SAMPLE_STORIES, getFeaturedStories } from "@/data/stories";
-import { store } from "@/lib/store";
-import type { Story } from "@/types/story";
+import { useMyStories, useUser } from "@/lib/use-store";
 
 export default function AppHomePage() {
-  const [mine, setMine] = useState<Story[]>([]);
-  const [name, setName] = useState("Robbi");
-
-  useEffect(() => {
-    setMine(store.getMyStories());
-    setName(store.getUser()?.name ?? "Robbi");
-  }, []);
+  const mine = useMyStories();
+  const name = useUser()?.name ?? "Robbi";
 
   return (
     <AppShell>
